@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DailyPnlChart, EquityChart } from "@/components/charts";
+import { EdgeRadar } from "@/components/edge-radar";
+import { prisma } from "@/lib/db";
 import { LocalTime } from "@/components/local-time";
 import { OpenPositions } from "@/components/open-positions";
 import { ButtonLink, Card, CardTitle, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
@@ -87,6 +89,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   }
 
   const { summary: s, currency } = data;
+  // Getting-started checklist: shown until every step is done.
+  const [tradeCount, playbookCount, reviewedCount, noteCount, ruleAccounts] = await Promise.all([
+    prisma.trade.count({ where: { userId: user.id } }),
+    prisma.playbook.count({ where: { userId: user.id } }),
+    prisma.trade.count({ where: { userId: user.id, reviewedAt: { not: null } } }),
+    prisma.dailyNote.count({ where: { userId: user.id } }),
+    prisma.tradingAccount.count({ where: { userId: user.id, OR: [{ dailyLossLimit: { not: null } }, { maxTradesPerDay: { not: null } }, { maxRiskPerTrade: { not: null } }] } }),
+  ]);
+  const onboarding = [
+    { done: true, label: "Create a trading account", href: "/accounts" },
+    { done: tradeCount > 0, label: "Import or log your trades", href: "/import" },
+    { done: ruleAccounts > 0, label: "Set your risk rules", href: "/accounts" },
+    { done: playbookCount > 0, label: "Write a playbook", href: "/playbooks" },
+    { done: reviewedCount > 0, label: "Review a trade", href: "/review" },
+    { done: noteCount > 0, label: "Journal a trading day", href: "/start" },
+  ];
+  const onboardingDone = onboarding.filter((o) => o.done).length;
   const href = (patch: Record<string, string | null>) => {
     const q = new URLSearchParams();
     const next = { account: data.selectedAccountId, range, ...patch };
@@ -128,6 +147,26 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       </div>
       {!data.canCombine && (
         <p className="mb-4 text-xs text-navy-400">Your accounts use different currencies, so statistics are shown one account at a time.</p>
+      )}
+
+      {onboardingDone < onboarding.length && (
+        <Card className="mb-6 border-electric/40">
+          <CardTitle action={<span className="num text-xs text-navy-400">{onboardingDone} of {onboarding.length} done</span>}>Get set up</CardTitle>
+          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-navy-700" role="progressbar" aria-valuemin={0} aria-valuemax={onboarding.length} aria-valuenow={onboardingDone} aria-label="Setup progress">
+            <div className="h-full rounded-full brand-gradient" style={{ width: `${(onboardingDone / onboarding.length) * 100}%` }} />
+          </div>
+          <ol className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {onboarding.map((o) => (
+              <li key={o.label}>
+                <Link href={o.href} className={cn("flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-navy-800", o.done ? "text-navy-400 line-through" : "text-white")}>
+                  <span aria-hidden className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[11px]", o.done ? "bg-profit text-navy-950" : "border border-navy-500")}>{o.done ? "✓" : ""}</span>
+                  {o.label}
+                  <span className="sr-only">{o.done ? " (done)" : " (to do)"}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Card>
       )}
 
       {data.guardrails.length > 0 && (
@@ -190,6 +229,40 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <Stat label="Average R" value={rMultiple(s.averageR)} valueClass={pnlClass(s.averageR)} hint={`${s.tradesWithR} of ${s.closedTrades} trades had a stop`} />
             <Stat label="Planned R:R" value={s.averagePlannedRewardRisk === null ? "—" : `${ratio(s.averagePlannedRewardRisk)} : 1`} hint={`Streaks: ${s.longestWinStreak} wins · ${s.longestLossStreak} losses`} />
           </div>
+
+          <Card>
+            <CardTitle action={<span className="text-xs text-navy-400">A quick health check, not a benchmark</span>}>Edge Score</CardTitle>
+            <div className="grid items-center gap-6 md:grid-cols-[auto_1fr]">
+              <div className="flex flex-col items-center gap-2">
+                <p className="num text-6xl font-bold text-white">{data.edge.score ?? "—"}<span className="text-xl text-navy-400">{data.edge.score !== null ? " / 100" : ""}</span></p>
+                {data.edge.reason && <p className="text-xs text-navy-400">{data.edge.reason}</p>}
+                <EdgeRadar components={data.edge.components} />
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[30rem] text-sm">
+                  <thead className="text-left text-xs uppercase tracking-wider text-navy-400">
+                    <tr><th className="pb-2 font-medium">Metric</th><th className="pb-2 text-right font-medium">Yours</th><th className="pb-2 text-right font-medium">Score</th><th className="pb-2 pl-4 font-medium">Scale</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-navy-700/60">
+                    {data.edge.components.map((k) => (
+                      <tr key={k.key}>
+                        <td className="py-2 text-navy-200">{k.label}</td>
+                        <td className="num py-2 text-right text-white">{k.display}</td>
+                        <td className="py-2 text-right">
+                          <span className="inline-flex items-center gap-2">
+                            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-navy-700" aria-hidden><span className="block h-full rounded-full bg-electric" style={{ width: `${k.score ?? 0}%` }} /></span>
+                            <span className="num w-8 text-white">{k.score ?? "—"}</span>
+                          </span>
+                        </td>
+                        <td className="py-2 pl-4 text-xs text-navy-400">{k.scale}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-3 text-xs text-navy-400">Each metric is scaled 0–100 between the values shown; the Edge Score is their average. Metrics without data are left out.</p>
+              </div>
+            </div>
+          </Card>
 
           <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
             <Card>

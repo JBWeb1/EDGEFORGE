@@ -92,6 +92,8 @@ async function main() {
           emotion: EMOTIONS[i % EMOTIONS.length],
           followedRules: won ? i % 5 !== 0 : i % 3 === 0,
           confidence: (i % 5) + 1,
+          // Older trades are reviewed; the latest ones wait in the review queue.
+          reviewedAt: i <= 53 ? new Date() : null,
           playbookId: isOrb ? playbook.id : null,
           rulesMet: { connect: rulesMet },
           tags: i % 4 === 0

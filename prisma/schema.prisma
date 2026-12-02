@@ -161,6 +161,8 @@ model Trade {
   emotion       Emotion?
   followedRules Boolean?
   confidence    Int? // 1-5
+  // Set when the trader has reviewed the trade (tagged, graded, noted).
+  reviewedAt    DateTime?
   notes         String?
   screenshotUrl String?
 
@@ -182,6 +184,7 @@ model Trade {
 
   @@unique([accountId, fingerprint])
   @@index([userId, exitAt])
+  @@index([userId, reviewedAt])
   @@index([accountId])
   @@map("trade")
 }

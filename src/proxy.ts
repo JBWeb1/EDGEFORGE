@@ -23,6 +23,8 @@ export const config = {
     "/settings/:path*",
     "/days/:path*",
     "/playbooks/:path*",
+    "/start/:path*",
+    "/review/:path*",
     "/coach/:path*",
     "/simulator/:path*",
   ],

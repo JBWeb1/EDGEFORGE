@@ -187,6 +187,7 @@ export default async function TradesPage({ searchParams }: PageProps<"/trades">)
                     <td className="whitespace-nowrap px-4 py-3 text-navy-300"><LocalTime value={t.entryAt} /></td>
                     <td className="px-4 py-3">
                       <Link href={`/trades/${t.id}`} className="font-medium text-white hover:text-electric-soft">{t.symbol}</Link>
+                      {t.reviewedAt && <span className="ml-1.5 text-xs text-profit" title="Reviewed">✓<span className="sr-only"> reviewed</span></span>}
                       {accounts.length > 1 && <span className="block text-xs text-navy-400">{t.account.name}</span>}
                     </td>
                     <td className="px-4 py-3"><Badge tone={t.direction === "LONG" ? "info" : "neutral"}>{t.direction === "LONG" ? "Long" : "Short"}</Badge></td>

@@ -186,3 +186,22 @@ export const settingsSchema = z.object({
       }
     }, "Choose a valid time zone."),
 });
+
+/** Fields a trader fills in while reviewing a closed trade. */
+export const reviewSchema = z.object({
+  id: z.string().min(1),
+  setup: optionalText(80),
+  emotion: z.preprocess(blankToNull, z.enum(EMOTIONS).nullable()),
+  followedRules: z.preprocess((v) => (v === "yes" ? true : v === "no" ? false : null), z.boolean().nullable()),
+  confidence: z.preprocess((v) => (blankToNull(v) === null ? null : Number(v)), z.number().int().min(1).max(5).nullable()),
+  playbookId: z.preprocess(blankToNull, z.string().max(40).nullable()),
+  notes: optionalText(5000),
+  tags: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      const { tags, error } = parseTags(v);
+      if (error) ctx.addIssue({ code: "custom", message: error });
+      return tags;
+    }),
+});

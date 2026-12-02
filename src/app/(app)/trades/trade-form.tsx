@@ -250,7 +250,7 @@ export function TradeForm({
   );
 }
 
-function PlaybookChecklist({
+export function PlaybookChecklist({
   playbooks,
   initialId,
   initialMet,

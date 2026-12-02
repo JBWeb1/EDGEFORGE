@@ -29,6 +29,9 @@
 | **AI trading coach** (Claude): answers questions about your own journal, cites the trades behind each claim, daily question limit | ✅ |
 | Daily journal: pre-market plan, post-session review and mood per trading day, linked from the calendar | ✅ |
 | Trade tags with filters, per-tag statistics, and CSV import/export | ✅ |
+| **Daily workflow**: *Start my day* (limits, pre-market plan, review backlog), *Day view* (every trading day with intraday P&L, stats, journal and review status), and a *Review queue* that walks through unreviewed trades one at a time | ✅ |
+| **Edge Score**: one 0–100 trading-health score from six metrics, with every scale shown | ✅ |
+| Simplified navigation: grouped sidebar with icons, *Add trade* / *Import* buttons and a review badge; getting-started checklist for new users | ✅ |
 | **Playbooks**: strategies written as checklists; trades graded A–D by rules met; performance per playbook and grade | ✅ |
 | **MAE / MFE**: worst and best price while open, exit efficiency, open profit left on the table, losers that were +1R first | ✅ |
 | Holding-time analysis: results by time in trade, average hold of winners vs losers | ✅ |
@@ -54,6 +57,8 @@ All money math uses decimal arithmetic (`decimal.js`), not floating point. The e
 - Trading days, the calendar, risk rules and weekday/hour breakdowns use the time zone in **Settings** (UTC by default). Individual timestamps are shown in each viewer's device time zone.
 - **Risk rules** are checked per account: *max risk* compares each trade's initial risk with the limit; *max trades* flags every trade beyond the limit on a trading day (by entry time); *daily loss* flags trades opened after that day's realised net P&L reached the limit.
 - **MAE / MFE** are measured from the entry: in money (× quantity × multiplier) and in R (÷ distance to the stop). **Exit efficiency** = realised price move ÷ best available move, averaged over winning trades only. **Left on the table** = best open profit − profit banked (a loss counts as zero banked).
+- **Edge Score** = average of six metrics, each scaled 0–100 between a weak and a strong value: win rate (30%→70%), profit factor (0.8→2.5), average win ÷ average loss (0.5→2.5), max drawdown % (30%→5%, needs a starting balance), recovery factor = net profit ÷ max drawdown (0→5), and share of green days (30%→70%). Needs 10+ closed trades and at least three metrics with data. The ranges are EDGEFORGE's rules of thumb, not an industry benchmark.
+- **Reviewed**: a trade is reviewed once saved from the review queue or marked on its page; the review queue lists closed trades not yet reviewed, oldest first.
 - **Grades**: A = every playbook rule met, B ≥ 75%, C ≥ 50%, D below. Editing a rule's wording un-ticks it on past trades; reordering keeps the ticks.
 - **Position size** = risk budget ÷ (|entry − stop| × multiplier), rounded *down* to the size step, so the loss at the stop never exceeds the budget (fees and slippage excluded).
 - Insights only use groups with at least 5 closed trades, and present correlations, not diagnoses.
@@ -81,7 +86,7 @@ EDGEFORGE keeps itself current in four ways:
 
 ## Inspiration
 
-Feature ideas were benchmarked against open-source journals [TradeNote](https://github.com/Eleven-Trading/TradeNote) (GPL-3.0) and [Deltalytix](https://github.com/hugodemenez/deltalytix) (CC BY-NC 4.0): MFE tracking and grading trades against your strategy, holding-time stats and bulk editing. No code was copied from either project; EDGEFORGE's implementations are its own.
+The daily workflow (a start-of-day routine, a day-by-day view and marking trades as reviewed) follows the patterns described in [TradeZella's help center](https://help.tradezella.com/en/articles/13863136-getting-started-with-tradezella); EDGEFORGE's screens, scoring and code are its own. Feature ideas were also benchmarked against open-source journals [TradeNote](https://github.com/Eleven-Trading/TradeNote) (GPL-3.0) and [Deltalytix](https://github.com/hugodemenez/deltalytix) (CC BY-NC 4.0): MFE tracking and grading trades against your strategy, holding-time stats and bulk editing. No code was copied from either project; EDGEFORGE's implementations are its own.
 
 ## Tech stack
 

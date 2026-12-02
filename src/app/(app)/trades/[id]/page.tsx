@@ -12,6 +12,7 @@ import { getSettings } from "@/lib/data/settings";
 import { getTrade, toTradeInput } from "@/lib/data/trades";
 import { formatDuration, money, plain, pnlClass, rMultiple, ratio } from "@/lib/format";
 import { requireUser } from "@/lib/session";
+import { setReviewed } from "../../review/actions";
 import { deleteTrade } from "../actions";
 import { DeleteTradeButton } from "./delete-button";
 
@@ -61,6 +62,11 @@ export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
         description={`${trade.account.name}${trade.importBatchId ? " · imported" : ""}`}
         actions={
           <>
+            <form action={setReviewed}>
+              <input type="hidden" name="id" value={trade.id} />
+              <input type="hidden" name="reviewed" value={trade.reviewedAt ? "false" : "true"} />
+              <Button type="submit" variant={trade.reviewedAt ? "secondary" : "primary"}>{trade.reviewedAt ? "✓ Reviewed" : "Mark as reviewed"}</Button>
+            </form>
             <ButtonLink href={`/trades/${trade.id}/edit`} variant="secondary">Edit</ButtonLink>
             <DeleteTradeButton id={trade.id} action={deleteTrade}>
               <Button variant="danger" type="submit">Delete</Button>

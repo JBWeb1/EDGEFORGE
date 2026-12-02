@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import { prisma } from "@/lib/db";
 import { computeClosedResults } from "@/lib/analytics/trade-math";
 import { breakdown, dailyEquityCurve, summarize } from "@/lib/analytics/metrics";
+import { computeEdgeScore } from "@/lib/analytics/edge-score";
 import { summarizeExcursions } from "@/lib/analytics/excursion";
 import { generateInsights } from "@/lib/analytics/insights";
 import { findViolations, todayStatus, type RuleId, type Violation } from "@/lib/analytics/rules";
@@ -120,6 +121,7 @@ export async function getDashboardData(
     })),
     summary: summarize(results, rangeStart),
     curve: dailyEquityCurve(results, rangeStart, timeZone),
+    edge: computeEdgeScore(summarize(results, rangeStart), dailyEquityCurve(results, rangeStart, timeZone)),
     timeZone,
     guardrails,
     discipline,

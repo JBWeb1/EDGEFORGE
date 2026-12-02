@@ -1,7 +1,7 @@
 import "server-only";
 import Decimal from "decimal.js";
 import { prisma } from "@/lib/db";
-import { zonedTimeToUtc } from "@/lib/analytics/timezone";
+import { zonedParts, zonedTimeToUtc } from "@/lib/analytics/timezone";
 import { computeTradeResult, isClosed } from "@/lib/analytics/trade-math";
 import { getSettings } from "@/lib/data/settings";
 import { TRADE_EXTRAS, toTradeInput } from "@/lib/data/trades";
@@ -48,4 +48,52 @@ export async function getDay(userId: string, date: string) {
     }
   }
   return { timeZone, rows, note, realised: [...realised.entries()] };
+}
+
+export type DayCard = {
+  date: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  net: Decimal;
+  grossProfit: Decimal;
+  grossLoss: Decimal;
+  /** Cumulative net P&L after each trade that day, in exit order. */
+  path: number[];
+  reviewed: number;
+  hasNote: boolean;
+};
+
+/**
+ * One card per trading day (by exit time in the user's time zone) for the
+ * accounts in scope, newest first.
+ */
+export async function listDayCards(userId: string, accountIds: string[], timeZone: string) {
+  const [trades, notes] = await Promise.all([
+    prisma.trade.findMany({
+      where: { userId, accountId: { in: accountIds }, exitPrice: { not: null } },
+      orderBy: [{ exitAt: "asc" }, { id: "asc" }],
+    }),
+    prisma.dailyNote.findMany({ where: { userId }, select: { date: true, premarket: true, review: true } }),
+  ]);
+  const noted = new Set(notes.filter((n) => n.premarket || n.review).map((n) => n.date));
+  const byDay = new Map<string, DayCard>();
+  for (const t of trades) {
+    const input = toTradeInput(t);
+    if (!isClosed(input)) continue;
+    const r = computeTradeResult(input);
+    const date = zonedParts(t.exitAt!, timeZone).date;
+    let c = byDay.get(date);
+    if (!c) {
+      c = { date, trades: 0, wins: 0, losses: 0, net: new Decimal(0), grossProfit: new Decimal(0), grossLoss: new Decimal(0), path: [], reviewed: 0, hasNote: noted.has(date) };
+      byDay.set(date, c);
+    }
+    c.trades += 1;
+    if (r.outcome === "WIN") { c.wins += 1; c.grossProfit = c.grossProfit.plus(r.netPnl); }
+    if (r.outcome === "LOSS") { c.losses += 1; c.grossLoss = c.grossLoss.plus(r.netPnl); }
+    c.net = c.net.plus(r.netPnl);
+    c.path.push(c.net.toNumber());
+    if (t.reviewedAt) c.reviewed += 1;
+  }
+  return [...byDay.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
